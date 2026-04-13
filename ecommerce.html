@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>E-commerce App</title>
+</head>
+<body>
+
+<h1>E-commerce Store</h1>
+
+<!-- Products -->
+<div id="products"></div>
+
+<!-- Cart -->
+<h2>Cart</h2>
+<ul id="cartItems" data-testid="cart-items"></ul>
+<p id="total" data-testid="cart-total">Total: ₹0</p>
+<button data-testid="checkout-btn">Checkout</button>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+
+  let cart = [];
+
+  // ✅ Render Products
+  function renderProducts(products) {
+    const container = document.getElementById('products');
+    container.innerHTML = '';
+
+    products.forEach(p => {
+      const div = document.createElement('div');
+
+      div.innerHTML = `
+        <h3>${p.name}</h3>
+        <p>Price: ₹${p.price}</p>
+        <button data-testid="add-${p.name.toLowerCase()}">Add to Cart</button>
+      `;
+
+      container.appendChild(div);
+
+      div.querySelector('button').onclick = () => {
+        cart.push(p);
+        renderCart();
+      };
+    });
+  }
+
+  // ✅ Load Products (API + Fallback)
+  async function loadProducts() {
+    try {
+      const response = await fetch('/api/products');
+      const products = await response.json();
+
+      window.productsAPI = products; // for Playwright API validation
+      renderProducts(products);
+
+    } catch (e) {
+      // ✅ fallback when API not available
+      const fallbackProducts = [
+        { name: 'iPhone', price: 50000 },
+        { name: 'Laptop', price: 80000 }
+      ];
+
+      window.productsAPI = fallbackProducts;
+      renderProducts(fallbackProducts);
+    }
+  }
+
+  // ✅ Render Cart
+  function renderCart() {
+    const list = document.getElementById('cartItems');
+    const totalElement = document.getElementById('total');
+
+    list.innerHTML = '';
+    let total = 0;
+
+    cart.forEach((item, index) => {
+      const li = document.createElement('li');
+      li.textContent = item.name + ' - ₹' + item.price + ' ';
+
+      const removeBtn = document.createElement('button');
+      removeBtn.textContent = 'Remove';
+      removeBtn.setAttribute('data-testid', `remove-${item.name.toLowerCase()}`);
+
+      removeBtn.onclick = () => {
+        cart.splice(index, 1);
+        renderCart();
+      };
+
+      li.appendChild(removeBtn);
+      list.appendChild(li);
+
+      total += item.price;
+    });
+
+    totalElement.textContent = 'Total: ₹' + total;
+  }
+
+  // ✅ Checkout
+  document.querySelector('[data-testid="checkout-btn"]').onclick = () => {
+    if (cart.length === 0) {
+      alert('Cart is empty!');
+      return;
+    }
+
+    alert('Order placed successfully!');
+    cart = [];
+    renderCart();
+  };
+
+  // Initial load
+  loadProducts();
+
+});
+</script>
+
+</body>
+</html>

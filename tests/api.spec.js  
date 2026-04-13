@@ -1,0 +1,24 @@
+import { test, expect } from '@playwright/test';
+import { EcommercePage } from '../pages/EcommercePage';
+import { products } from '../test-data/products';
+
+test('Validate UI data with API', async ({ page }) => {
+    const ecommercePage = new EcommercePage(page);
+
+    //Step1: Go to Website
+    await ecommercePage.goto();
+    await page.goto('http://localhost:8080/ecommerce.html');
+
+    //Step2: Get API Data
+    const apiProducts = await ecommercePage.getProductsFromAPI();
+
+    //Add Products using API
+    for (const product of apiProducts) {
+        await ecommercePage.addProductToCart(product.name);
+    }
+
+    //Validate UI matches API
+    for (const product of apiProducts) {
+        await ecommercePage.verifyProductInCart(product.name);
+    }
+});
